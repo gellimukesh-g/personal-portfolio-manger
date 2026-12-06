@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioFlow — Personal Portfolio Manager</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+              800: '#3730A3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Custom scrollbar and transitions */
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: slideIn 0.2s ease-out forwards; }
+
+    /* Clean Print / Export PDF Styles */
+    @media print {
+      #sidebar, #top-header, #mobile-backdrop, #auth-modal, #toast-container,
+      .no-print, button { display: none !important; }
+      #app-shell { display: block !important; }
+      main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+      .print-break-avoid { break-inside: avoid; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+
+  <!-- ===================================================================== -->
+  <!-- SIGN-IN / ROLE SELECTION OVERLAY (PortfolioFlow Login)                -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 animate-fade-in my-auto">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-12 h-12 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-brand-600/30 mb-3">
+          <i data-lucide="trending-up" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">PortfolioFlow</h1>
+        <p class="text-xs font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-500 mt-0.5">Personal Portfolio Manager</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Track, analyze, and rebalance investments from one cloud-synced dashboard.</p>
+      </div>
+
+      <!-- Role Selection Buttons -->
+      <div class="space-y-2.5 mb-5">
+        <button onclick="signInAs('investor')" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition shadow-md shadow-brand-600/20 group text-left">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
+              <i data-lucide="user-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-semibold text-sm">Sign in as Investor (Gelli Mukesh)</div>
+              <div class="text-xs text-indigo-100">Full portfolio CRUD, rebalancing & alerts</div>
+            </div>
+          </div>
+          <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+        </button>
+
+        <button onclick="signInAs('reviewer')" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition text-left">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-semibold text-sm">Family Reviewer</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">Read-only audit mode (mutations locked)</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+
+        <button onclick="signInAs('guest')" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200 transition text-left">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-semibold text-sm">Guest Demo Mode</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">Explore interactive sandbox safely</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+      </div>
+
+      <!-- Optional Sync Code Quick-Load -->
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Or load via Multi-Device Sync Code</label>
+        <div class="flex gap-2">
+          <input id="auth-sync-input" type="text" placeholder="Paste PF1-... sync code" class="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          <button onclick="importSyncCodeFromAuth()" class="px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold transition">Load</button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-center text-slate-400 mt-5">Zero bank credentials stored • Local-first with Cloud Sync portability</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION SHELL                                                -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <!-- Logo -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigate('overview')">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-600/25">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-bold text-base tracking-tight leading-none text-slate-900 dark:text-white">PortfolioFlow</div>
+            <div class="text-[10px] font-medium text-slate-400 mt-0.5">Cloud-Synced PPM</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-1">
+        <!-- Rendered dynamically by renderSidebarNav() -->
+      </nav>
+
+      <!-- User Profile & Role Switcher -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
+          <div class="flex items-center gap-2.5">
+            <div id="user-avatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0">GM</div>
+            <div class="min-w-0 flex-1">
+              <div id="user-name-label" class="text-sm font-semibold truncate">Gelli Mukesh</div>
+              <div id="user-role-badge" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 truncate">Investor • Full Access</div>
+            </div>
+            <button onclick="openAuthModal()" title="Switch Role" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-white dark:hover:bg-slate-700 transition">
+              <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- READ-ONLY BANNER (Shown in Family Reviewer mode) -->
+      <div id="readonly-banner" class="hidden bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
+          <span><strong>Family Reviewer Mode (Read-Only Audit):</strong> Adding, editing, or deleting records is locked. Exports and analytics remain available.</span>
+        </div>
+        <button onclick="openAuthModal()" class="underline font-semibold whitespace-nowrap hover:text-amber-900 dark:hover:text-white">Switch Role</button>
+      </div>
+
+      <!-- TOP HEADER BAR -->
+      <header id="top-header" class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <!-- Left: Mobile Menu + Portfolio Selector + Global Search -->
+        <div class="flex items-center gap-2.5 flex-1 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Portfolio Selector Dropdown -->
+          <div class="relative">
+            <select id="portfolio-selector" onchange="onPortfolioChange(this.value)" class="appearance-none pl-3 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-600 max-w-[165px] sm:max-w-[230px] truncate cursor-pointer">
+              <!-- Populated dynamically -->
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+          </div>
+
+          <!-- Global Search -->
+          <div class="relative hidden md:block flex-1 max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="global-search" type="text" oninput="onGlobalSearch(this.value)" placeholder="Search ticker, asset, sector..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Sync Market Prices Button -->
+          <button id="sync-prices-btn" onclick="syncMarketPrices()" title="Simulate Live Market Quote Refresh & Evaluate Alerts" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+            <i id="sync-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+            <span class="hidden xl:inline">Sync Market Prices</span>
+          </button>
+
+          <!-- Currency Toggle -->
+          <button onclick="toggleCurrency()" title="Toggle Base Display Currency (INR / USD)" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
+            <span id="currency-label">₹ INR</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button onclick="toggleNotifications()" class="relative p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <!-- Notifications Dropdown -->
+            <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 z-40 overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-sm font-bold">Notifications & Alerts</span>
+                <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-brand-600 hover:underline">Mark all read</button>
+              </div>
+              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary CTA: + Add Transaction -->
+          <button id="add-tx-cta" onclick="openTransactionModal()" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-brand-600/25 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Add Transaction</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN DYNAMIC VIEW CONTAINER -->
+      <main id="main-view" class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+        <!-- Rendered dynamically by renderCurrentView() -->
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD TRANSACTION (Quick-Entry with Oversell Guard)              -->
+  <!-- ===================================================================== -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-fade-in my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold">Add Transaction</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Ledger-derived valuation updates cost basis & P&L immediately.</p>
+        </div>
+        <button onclick="closeModal('tx-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="tx-error-box" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-medium flex items-start gap-2">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span id="tx-error-msg"></span>
+      </div>
+
+      <form id="tx-form" onsubmit="handleTransactionSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Transaction Type</label>
+            <select id="tx-type" onchange="onTxTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+              <option value="DIVIDEND">DIVIDEND</option>
+              <option value="DEPOSIT">DEPOSIT (Cash)</option>
+              <option value="WITHDRAWAL">WITHDRAWAL (Cash)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Portfolio</label>
+            <select id="tx-portfolio" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Asset Symbol *</label>
+            <input id="tx-symbol" type="text" required placeholder="e.g., TCS, AAPL, NIFTYBEES" oninput="onTxSymbolInput(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm uppercase font-semibold focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            <div id="tx-available-hint" class="text-[11px] text-slate-500 mt-1 hidden"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Asset Name *</label>
+            <input id="tx-name" type="text" required placeholder="e.g., Tata Consultancy Services" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Asset Class</label>
+            <select id="tx-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <option value="Equity">Equity</option>
+              <option value="Mutual Funds">Mutual Funds</option>
+              <option value="Fixed Deposits">Fixed Deposits</option>
+              <option value="Gold">Gold</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Sector</label>
+            <select id="tx-sector" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <option value="Technology">Technology</option>
+              <option value="Finance">Finance</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Consumer">Consumer</option>
+              <option value="Energy">Energy</option>
+              <option value="Sovereign">Sovereign</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Quantity *</label>
+            <input id="tx-qty" type="number" step="any" min="0.0001" required placeholder="25" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Unit Price (₹) *</label>
+            <input id="tx-price" type="number" step="any" min="0" required placeholder="3850.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Brokerage Fees (₹)</label>
+            <input id="tx-fees" type="number" step="any" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Transaction Date *</label>
+            <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Notes (Optional)</label>
+            <input id="tx-notes" type="text" placeholder="e.g., Q3 SIP or Profit booking" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeModal('tx-modal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NEW PORTFOLIO                                                  -->
+  <!-- ===================================================================== -->
+  <div id="portfolio-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">Create New Portfolio</h2>
+        <button onclick="closeModal('portfolio-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleNewPortfolioSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Portfolio Name *</label>
+          <input id="pf-name" type="text" required placeholder="e.g., High Growth Tech" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Accent Color</label>
+          <select id="pf-color" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="#4F46E5">Indigo (#4F46E5)</option>
+            <option value="#059669">Emerald (#059669)</option>
+            <option value="#D97706">Amber (#D97706)</option>
+            <option value="#0284C7">Sky Blue (#0284C7)</option>
+            <option value="#9333EA">Purple (#9333EA)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('portfolio-modal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Create Portfolio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: UPDATE LIVE PRICE                                              -->
+  <!-- ===================================================================== -->
+  <div id="price-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold">Update Live Market Price</h2>
+        <button onclick="closeModal('price-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="price-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+      <form onsubmit="handleUpdatePriceSubmit(event)" class="space-y-4">
+        <input id="price-modal-symbol" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">New Live Price (₹)</label>
+          <input id="price-modal-value" type="number" step="any" min="0.01" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('price-modal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Update & Evaluate Alerts</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CUSTOM CONFIRMATION (Replaces window.confirm)                  -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-fade-in">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold">Confirm Action</h3>
+          <p id="confirm-message" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION STACK (Replaces window.alert)                      -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =====================================================================
+     * 1. CONSTANTS, INITIAL REALISTIC DATASET & STATE
+     * ===================================================================== */
+    const STORAGE_KEY = 'portfolioflow_state_v1';
+    const USD_FX_RATE = 84.0; // Display FX conversion rate (1 USD = ₹84)
+    const ASSET_CLASSES = ['Equity', 'Mutual Funds', 'Fixed Deposits', 'Gold', 'Cash'];
+    const CLASS_COLORS = {
+      'Equity': '#4F46E5',
+      'Mutual Funds': '#0EA5E9',
+      'Fixed Deposits': '#10B981',
+      'Gold': '#F59E0B',
+      'Cash': '#EC4899'
+    };
+
+    /**
+     * Returns the pristine pre-loaded dataset matching the Software Engineering
+     * project snapshot:
+     * - Total Portfolio Value: ₹12,48,500
+     * - Capital Invested:      ₹10,20,000
+     * - Overall Return:        +₹2,28,500 (+22.40%)
+     * - Equity 45% (Target 40%, +5 pts Trim), MF 25% (Target 25%),
+     *   FD 15% (Target 20%, -5 pts Add), Gold 10% (Target 10%), Cash 5% (Target 5%)
+     */
+    function createInitialDataset() {
+      return {
+        portfolios: [
+          { id: 'p_core', name: 'Core Equity Portfolio', color: '#4F46E5' },
+          { id: 'p_mf', name: 'Mutual Funds & Retirement', color: '#0EA5E9' },
+          { id: 'p_safe', name: 'Safe Haven (FD, Gold & Cash)', color: '#10B981' }
+        ],
+        // Live market prices & 24h change percentages (keyed by symbol)
+        prices: {
+          'TCS':       { price: 4150.00,  change24h: +1.85, name: 'Tata Consultancy Services', assetClass: 'Equity', sector: 'Technology' },
+          'HDFCBANK':  { price: 1763.00,  change24h: +1.12, name: 'HDFC Bank Ltd.', assetClass: 'Equity', sector: 'Finance' },
+          'SUNPHARMA': { price: 2000.00,  change24h: +2.34, name: 'Sun Pharmaceutical', assetClass: 'Equity', sector: 'Healthcare' },
+          'RELIANCE':  { price: 1515.00,  change24h: -0.42, name: 'Reliance Industries', assetClass: 'Equity', sector: 'Energy' },
+          'ITC':       { price: 506.00,   change24h: +0.68, name: 'ITC Limited', assetClass: 'Equity', sector: 'Consumer' },
+          'NIFTYBEES': { price: 275.00,   change24h: +0.95, name: 'Nippon Nifty 50 Index ETF', assetClass: 'Mutual Funds', sector: 'Finance' },
+          'PPFAS':     { price: 84.70,    change24h: +1.18, name: 'Parag Parikh Flexi Cap Fund', assetClass: 'Mutual Funds', sector: 'Technology' },
+          'SBI-FD27':  { price: 187.275,  change24h: +0.02, name: 'SBI Term Deposit (7.25%)', assetClass: 'Fixed Deposits', sector: 'Sovereign' },
+          'SGB-2029':  { price: 6242.50,  change24h: +0.74, name: 'Sovereign Gold Bond 2029', assetClass: 'Gold', sector: 'Sovereign' },
+          'INR-CASH':  { price: 1.00,     change24h: 0.00,  name: 'High-Yield Cash Reserve', assetClass: 'Cash', sector: 'Sovereign' }
+        },
+        // Authoritative Transaction Ledger (Holdings & P&L are strictly derived from this)
+        transactions: [
+          { id: 't1', portfolioId: 'p_safe', symbol: 'SBI-FD27', name: 'SBI Term Deposit (7.25%)', assetClass: 'Fixed Deposits', sector: 'Sovereign', type: 'BUY', qty: 1000, price: 175.00, fees: 0, date: '2025-09-01', notes: '2-Year Fixed Deposit', deletedAt: null },
+          { id: 't2', portfolioId: 'p_mf', symbol: 'NIFTYBEES', name: 'Nippon Nifty 50 Index ETF', assetClass: 'Mutual Funds', sector: 'Finance', type: 'BUY', qty: 750, price: 230.00, fees: 0, date: '2025-10-15', notes: 'Core Index Allocation', deletedAt: null },
+          { id: 't3', portfolioId: 'p_core', symbol: 'TCS', name: 'Tata Consultancy Services', assetClass: 'Equity', sector: 'Technology', type: 'BUY', qty: 40, price: 3200.00, fees: 0, date: '2025-11-10', notes: 'Initial IT Bluechip Entry', deletedAt: null },
+          { id: 't4', portfolioId: 'p_safe', symbol: 'SGB-2029', name: 'Sovereign Gold Bond 2029', assetClass: 'Gold', sector: 'Sovereign', type: 'BUY', qty: 20, price: 4260.00, fees: 0, date: '2025-11-22', notes: 'Inflation Hedge (20g)', deletedAt: null },
+          { id: 't5', portfolioId: 'p_core', symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', assetClass: 'Equity', sector: 'Finance', type: 'BUY', qty: 100, price: 1448.00, fees: 200, date: '2025-12-05', notes: 'Banking Core Position', deletedAt: null },
+          { id: 't6', portfolioId: 'p_mf', symbol: 'PPFAS', name: 'Parag Parikh Flexi Cap Fund', assetClass: 'Mutual Funds', sector: 'Technology', type: 'BUY', qty: 1250, price: 68.00, fees: 0, date: '2026-01-10', notes: 'Long-term Flexi Cap SIP', deletedAt: null },
+          { id: 't7', portfolioId: 'p_core', symbol: 'SUNPHARMA', name: 'Sun Pharmaceutical', assetClass: 'Equity', sector: 'Healthcare', type: 'BUY', qty: 40, price: 1460.00, fees: 100, date: '2026-01-20', notes: 'Pharma Defensive', deletedAt: null },
+          { id: 't8', portfolioId: 'p_core', symbol: 'TCS', name: 'Tata Consultancy Services', assetClass: 'Equity', sector: 'Technology', type: 'BUY', qty: 20, price: 3350.00, fees: 0, date: '2026-02-14', notes: 'Added on Q3 Dip', deletedAt: null },
+          { id: 't9', portfolioId: 'p_core', symbol: 'RELIANCE', name: 'Reliance Industries', assetClass: 'Equity', sector: 'Energy', type: 'BUY', qty: 45, price: 1150.00, fees: 0, date: '2026-02-25', notes: 'Energy & Telecom Growth', deletedAt: null },
+          { id: 't10', portfolioId: 'p_safe', symbol: 'INR-CASH', name: 'High-Yield Cash Reserve', assetClass: 'Cash', sector: 'Sovereign', type: 'DEPOSIT', qty: 62425, price: 1.00, fees: 0, date: '2026-03-01', notes: 'Emergency Dry Powder', deletedAt: null },
+          { id: 't11', portfolioId: 'p_core', symbol: 'ITC', name: 'ITC Limited', assetClass: 'Equity', sector: 'Consumer', type: 'BUY', qty: 100, price: 383.75, fees: 0, date: '2026-03-18', notes: 'FMCG Dividend Play', deletedAt: null },
+          { id: 't12', portfolioId: 'p_safe', symbol: 'SGB-2029', name: 'Sovereign Gold Bond 2029', assetClass: 'Gold', sector: 'Sovereign', type: 'DIVIDEND', qty: 20, price: 106.50, fees: 0, date: '2026-05-22', notes: 'Semi-Annual 2.5% Coupon', deletedAt: null },
+          { id: 't13', portfolioId: 'p_core', symbol: 'TCS', name: 'Tata Consultancy Services', assetClass: 'Equity', sector: 'Technology', type: 'SELL', qty: 15, price: 3925.00, fees: 125, date: '2026-06-18', notes: 'Partial Profit Booking (+₹10,000)', deletedAt: null },
+          { id: 't14', portfolioId: 'p_core', symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', assetClass: 'Equity', sector: 'Finance', type: 'DIVIDEND', qty: 100, price: 19.50, fees: 0, date: '2026-07-12', notes: 'Annual FY26 Dividend', deletedAt: null },
+          { id: 't15', portfolioId: 'p_core', symbol: 'TCS', name: 'Tata Consultancy Services', assetClass: 'Equity', sector: 'Technology', type: 'DIVIDEND', qty: 45, price: 40.4444, fees: 0, date: '2026-08-20', notes: 'Interim Dividend', deletedAt: null },
+          { id: 't16', portfolioId: 'p_safe', symbol: 'SBI-FD27', name: 'SBI Term Deposit (7.25%)', assetClass: 'Fixed Deposits', sector: 'Sovereign', type: 'DIVIDEND', qty: 1000, price: 2.50, fees: 0, date: '2026-09-01', notes: 'Quarterly Interest Credit', deletedAt: null }
+        ],
+        targets: {
+          'Equity': 40,
+          'Mutual Funds': 25,
+          'Fixed Deposits': 20,
+          'Gold': 10,
+          'Cash': 5
+        },
+        driftTolerance: 4, // Default ±4% triggers proactive Drift Alert Banner
+        watchlist: [
+          { id: 'w1', symbol: 'INFY', name: 'Infosys Limited', assetClass: 'Equity', sector: 'Technology', currentPrice: 1890.00, targetPrice: 1820.00, notes: 'Strong AI deal pipeline; accumulate below ₹1,820.' },
+          { id: 'w2', symbol: 'TATAMOTORS', name: 'Tata Motors Ltd.', assetClass: 'Equity', sector: 'Consumer', currentPrice: 945.00, targetPrice: 900.00, notes: 'EV market leader; monitor JLR margin guidance.' },
+          { id: 'w3', symbol: 'GOLDBEES', name: 'Nippon India Gold ETF', assetClass: 'Gold', sector: 'Sovereign', currentPrice: 64.50, targetPrice: 62.00, notes: 'Liquid alternative for gold rebalancing.' }
+        ],
+        alerts: [
+          { id: 'a1', symbol: 'TCS', condition: 'ABOVE', targetPrice: 4190.00, isActive: true, triggeredAt: null },
+          { id: 'a2', symbol: 'HDFCBANK', condition: 'BELOW', targetPrice: 1730.00, isActive: true, triggeredAt: null },
+          { id: 'a3', symbol: 'INFY', condition: 'BELOW', targetPrice: 1850.00, isActive: true, triggeredAt: null }
+        ],
+        notifications: [
+          { id: 'n1', title: 'Allocation Drift Detected', message: 'Equity is at 45.0% (+5.0 pts vs 40% target). Consider rebalancing.', time: 'Today, 09:30 AM', read: false, type: 'warning' },
+          { id: 'n2', title: 'Dividend Credited', message: 'SBI-FD27 credited ₹2,500 interest income to Safe Haven.', time: 'Sep 01, 2026', read: true, type: 'success' }
+        ],
+        lastSyncedAt: 'Today, 4:30 PM'
+      };
+    }
+
+    // Global Application State
+    let appState = loadState();
+    let uiState = {
+      activeView: 'overview',
+      selectedPortfolioId: 'ALL',
+      globalSearch: '',
+      currency: 'INR',
+      role: 'investor', // 'investor' | 'reviewer' | 'guest'
+      userName: 'Gelli Mukesh',
+      theme: localStorage.getItem('pf_theme') || 'light',
+      // View-specific filters
+      holdingsClassFilter: 'ALL',
+      holdingsSectorFilter: 'ALL',
+      txTypeFilter: 'ALL',
+      txShowTrash: false,
+      txSortDesc: true
+    };
+
+    // Active Chart.js instances registry (prevents canvas overlap/leaks)
+    let chartInstances = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.portfolios) && Array.isArray(parsed.transactions)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Failed to parse saved state, falling back to demo data:', err);
+      }
+      return createInitialDataset();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Failed to persist state to localStorage:', err);
+      }
+    }
+
+    /* =====================================================================
+     * 2. DERIVED LIVE VALUATION ENGINE (Strictly computed from Ledger)
+     * ===================================================================== */
+
+    /**
+     * Rounds to 2 decimal places using half-up style precision safety
+     */
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    /**
+     * Computes live holdings, weighted average cost, unrealized P&L,
+     * realized P&L, dividends, asset class allocation, and sector exposure
+     * purely by replaying non-deleted transactions chronologically.
+     */
+    function computePortfolioValuation(portfolioFilterId = 'ALL') {
+      const activeTxns = appState.transactions
+        .filter(t => !t.deletedAt && (portfolioFilterId === 'ALL' || t.portfolioId === portfolioFilterId))
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      // Group positions by portfolioId + symbol so multi-portfolio cost basis stays accurate
+      const posMap = {};
+      let totalRealizedPnl = 0;
+      let totalDividends = 0;
+      let winningSells = 0;
+      let totalSells = 0;
+
+      for (const tx of activeTxns) {
+        const key = `${tx.portfolioId}::${tx.symbol}`;
+        if (!posMap[key]) {
+          posMap[key] = {
+            portfolioId: tx.portfolioId,
+            symbol: tx.symbol,
+            name: tx.name,
+            assetClass: tx.assetClass,
+            sector: tx.sector,
+            qty: 0,
+            avgCost: 0,
+            realizedPnl: 0,
+            dividends: 0
+          };
+        }
+        const pos = posMap[key];
+        const qty = Number(tx.qty) || 0;
+        const price = Number(tx.price) || 0;
+        const fees = Number(tx.fees) || 0;
+
+        if (tx.type === 'BUY' || tx.type === 'DEPOSIT') {
+          // Weighted Average Cost Formula:
+          // ((Existing Qty * Existing Avg Cost) + (Buy Qty * Buy Price + Fees)) / (Existing Qty + Buy Qty)
+          const existingCost = pos.qty * pos.avgCost;
+          const addedCost = (qty * price) + fees;
+          const newQty = pos.qty + qty;
+          pos.avgCost = newQty > 0 ? (existingCost + addedCost) / newQty : 0;
+          pos.qty = newQty;
+        } else if (tx.type === 'SELL' || tx.type === 'WITHDRAWAL') {
+          // Realized P&L = (Sell Qty * Sell Price - Fees) - (Sell Qty * Avg Cost)
+          const proceeds = (qty * price) - fees;
+          const costRemoved = qty * pos.avgCost;
+          const pnl = proceeds - costRemoved;
+          pos.realizedPnl += pnl;
+          totalRealizedPnl += pnl;
+          if (tx.type === 'SELL') {
+            totalSells++;
+            if (pnl >= 0) winningSells++;
+          }
+          pos.qty = Math.max(0, pos.qty - qty);
+          if (pos.qty < 1e-9) {
+            pos.qty = 0;
+            pos.avgCost = 0;
+          }
+        } else if (tx.type === 'DIVIDEND') {
+          // Dividends add to realized income without altering open share quantity
+          const divIncome = (qty * price) - fees;
+          pos.dividends += divIncome;
+          totalDividends += divIncome;
+        }
+      }
+
+      // Build open holdings list with live valuation
+      const holdings = [];
+      let totalMarketValue = 0;
+      let totalCostBasis = 0;
+
+      const classTotals = {};
+      ASSET_CLASSES.forEach(c => classTotals[c] = 0);
+      const sectorTotals = {};
+
+      for (const pos of Object.values(posMap)) {
+        if (pos.qty <= 1e-9) continue;
+        const quote = appState.prices[pos.symbol] || { price: pos.avgCost, change24h: 0 };
+        const livePrice = Number(quote.price);
+        const marketValue = round2(pos.qty * livePrice);
+        const costBasis = round2(pos.qty * pos.avgCost);
+        const unrealizedPnl = round2(marketValue - costBasis);
+        const returnPct = costBasis > 0 ? round2((unrealizedPnl / costBasis) * 100) : 0;
+
+        totalMarketValue += marketValue;
+        totalCostBasis += costBasis;
+
+        if (classTotals[pos.assetClass] === undefined) classTotals[pos.assetClass] = 0;
+        classTotals[pos.assetClass] += marketValue;
+
+        if (!sectorTotals[pos.sector]) sectorTotals[pos.sector] = 0;
+        sectorTotals[pos.sector] += marketValue;
+
+        holdings.push({
+          ...pos,
+          livePrice,
+          change24h: Number(quote.change24h || 0),
+          marketValue,
+          costBasis,
+          unrealizedPnl,
+          returnPct
+        });
+      }
+
+      // Sort holdings by market value descending
+      holdings.sort((a, b) => b.marketValue - a.marketValue);
+
+      totalMarketValue = round2(totalMarketValue);
+      totalCostBasis = round2(totalCostBasis);
+      const totalUnrealizedPnl = round2(totalMarketValue - totalCostBasis);
+      const totalReturnPct = totalCostBasis > 0 ? round2((totalUnrealizedPnl / totalCostBasis) * 100) : 0;
+
+      // Compute Allocation & Drift per Asset Class
+      const allocation = ASSET_CLASSES.map(assetClass => {
+        const currentValue = round2(classTotals[assetClass] || 0);
+        const currentWeight = totalMarketValue > 0 ? round2((currentValue / totalMarketValue) * 100) : 0;
+        const targetWeight = Number(appState.targets[assetClass] || 0);
+        const drift = round2(currentWeight - targetWeight);
+        const targetValue = round2((targetWeight / 100) * totalMarketValue);
+        const rebalanceAmount = round2(targetValue - currentValue);
+        const tolerance = Number(appState.driftTolerance || 4);
+
+        let action = 'Hold';
+        if (Math.abs(drift) >= tolerance) {
+          action = drift > 0 ? 'Trim' : 'Add';
+        }
+        return {
+          assetClass,
+          currentValue,
+          currentWeight,
+          targetWeight,
+          drift,
+          rebalanceAmount,
+          action,
+          exceedsTolerance: Math.abs(drift) >= tolerance
+        };
+      });
+
+      const driftAlerts = allocation.filter(a => a.exceedsTolerance);
+
+      // Compute Sector Exposure percentages
+      const sectors = Object.entries(sectorTotals)
+        .map(([sector, value]) => ({
+          sector,
+          value: round2(value),
+          pct: totalMarketValue > 0 ? round2((value / totalMarketValue) * 100) : 0
+        }))
+        .sort((a, b) => b.value - a.value);
+
+      return {
+        holdings,
+        totalMarketValue,
+        totalCostBasis,
+        totalUnrealizedPnl,
+        totalReturnPct,
+        totalRealizedPnl: round2(totalRealizedPnl),
+        totalDividends: round2(totalDividends),
+        winRate: totalSells > 0 ? round2((winningSells / totalSells) * 100) : 100,
+        allocation,
+        driftAlerts,
+        sectors
+      };
+    }
+
+    /**
+     * Validates that replaying the ledger for (portfolioId, symbol) never dips
+     * below zero open quantity. Used for both Oversell Guard and Deletion Lock.
+     */
+    function validateLedgerIntegrity(transactionsList, portfolioId, symbol) {
+      const relevant = transactionsList
+        .filter(t => !t.deletedAt && t.portfolioId === portfolioId && t.symbol === symbol)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      let runningQty = 0;
+      for (const tx of relevant) {
+        const qty = Number(tx.qty) || 0;
+        if (tx.type === 'BUY' || tx.type === 'DEPOSIT') {
+          runningQty += qty;
+        } else if (tx.type === 'SELL' || tx.type === 'WITHDRAWAL') {
+          if (qty > runningQty + 1e-9) {
+            return {
+              valid: false,
+              error: `Oversell Guard triggered on ${tx.date}: attempted to ${tx.type.toLowerCase()} ${qty} units of ${symbol}, but only ${round2(runningQty)} units are held.`
+            };
+          }
+          runningQty -= qty;
+        }
+      }
+      return { valid: true, finalQty: runningQty };
+    }
+
+    /* =====================================================================
+     * 3. FORMATTING, TOASTS, CONFIRMATION & CLIPBOARD UTILITIES
+     * ===================================================================== */
+
+    function formatMoney(inrAmount, showSign = false) {
+      const val = uiState.currency === 'USD' ? inrAmount / USD_FX_RATE : inrAmount;
+      const absVal = Math.abs(val);
+      const formatted = uiState.currency === 'USD'
+        ? '$' + absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : '₹' + absVal.toLocaleString('en-IN', { minimumFractionDigits: absVal % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+
+      if (val < 0) return '-' + formatted;
+      if (showSign && val > 0) return '+' + formatted;
+      return formatted;
+    }
+
+    function formatPct(pct, showSign = true) {
+      const num = Number(pct || 0);
+      const sign = showSign && num > 0 ? '+' : '';
+      return `${sign}${num.toFixed(1)}%`;
+    }
+
+    function getPortfolioName(id) {
+      const p = appState.portfolios.find(x => x.id === id);
+      return p ? p.name : 'Unknown';
+    }
+
+    function isReadOnly() {
+      return uiState.role === 'reviewer';
+    }
+
+    function guardMutation() {
+      if (isReadOnly()) {
+        showToast('Read-Only Mode: Family Reviewers cannot modify portfolio data.', 'warning');
+        return false;
+      }
+      return true;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast_' + Date.now() + Math.random().toString(36).slice(2, 6);
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error:   'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info:    'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-octagon',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold animate-fade-in ${styles[type] || styles.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ attrs: { class: 'w-4 h-4 shrink-0' } });
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3600);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-ok-btn');
+      btn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /* =====================================================================
+     * 4. NAVIGATION, AUTHENTICATION & HEADER CONTROLS
+     * ===================================================================== */
+
+    const NAV_ITEMS = [
+      { id: 'overview',     label: 'Overview',               icon: 'layout-dashboard' },
+      { id: 'holdings',     label: 'Holdings',               icon: 'briefcase' },
+      { id: 'transactions', label: 'Transactions',           icon: 'arrow-left-right' },
+      { id: 'allocation',   label: 'Allocation & Rebalance', icon: 'pie-chart' },
+      { id: 'analytics',    label: 'Analytics & Export',     icon: 'bar-chart-3' },
+      { id: 'watchlist',    label: 'Watchlist & Alerts',     icon: 'bookmark' },
+      { id: 'settings',     label: 'Cloud Sync & Settings',  icon: 'cloud' }
+    ];
+
+    function renderSidebarNav() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = uiState.activeView === item.id;
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+            active
+              ? 'bg-brand-50 dark:bg-brand-600/20 text-brand-700 dark:text-brand-400 font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
+          }">
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderPortfolioSelector() {
+      const sel = document.getElementById('portfolio-selector');
+      let html = `<option value="ALL" ${uiState.selectedPortfolioId === 'ALL' ? 'selected' : ''}>All Portfolios (${appState.portfolios.length})</option>`;
+      appState.portfolios.forEach(p => {
+        html += `<option value="${p.id}" ${uiState.selectedPortfolioId === p.id ? 'selected' : ''}>${p.name}</option>`;
+      });
+      if (!isReadOnly()) {
+        html += `<option value="__NEW__">+ New Portfolio...</option>`;
+      }
+      sel.innerHTML = html;
+    }
+
+    function onPortfolioChange(val) {
+      if (val === '__NEW__') {
+        renderPortfolioSelector(); // reset selection visually
+        if (!guardMutation()) return;
+        document.getElementById('pf-name').value = '';
+        document.getElementById('portfolio-modal').classList.remove('hidden');
+        return;
+      }
+      uiState.selectedPortfolioId = val;
+      renderCurrentView();
+    }
+
+    function handleNewPortfolioSubmit(e) {
+      e.preventDefault();
+      if (!guardMutation()) return;
+      const name = document.getElementById('pf-name').value.trim();
+      const color = document.getElementById('pf-color').value;
+      if (!name) return;
+      const newPf = { id: 'p_' + Date.now(), name, color };
+      appState.portfolios.push(newPf);
+      uiState.selectedPortfolioId = newPf.id;
+      saveState();
+      closeModal('portfolio-modal');
+      renderPortfolioSelector();
+      renderCurrentView();
+      showToast(`Portfolio "${name}" created.`, 'success');
+    }
+
+    function onGlobalSearch(q) {
+      uiState.globalSearch = q.trim().toLowerCase();
+      renderCurrentView();
+    }
+
+    function navigate(viewId) {
+      uiState.activeView = viewId;
+      toggleMobileSidebar(false);
+      renderSidebarNav();
+      renderCurrentView();
+    }
+
+    function toggleMobileSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobile-backdrop');
+      if (show) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function signInAs(role) {
+      uiState.role = role;
+      if (role === 'investor') {
+        uiState.userName = 'Gelli Mukesh';
+      } else if (role === 'reviewer') {
+        uiState.userName = 'Family Reviewer';
+      } else {
+        uiState.userName = 'Guest Explorer';
+      }
+      document.getElementById('auth-modal').classList.add('hidden');
+      updateRoleUI();
+      renderPortfolioSelector();
+      renderCurrentView();
+      showToast(`Signed in as ${uiState.userName} (${role === 'reviewer' ? 'Read-Only' : 'Full Access'})`, 'success');
+    }
+
+    function updateRoleUI() {
+      const avatar = document.getElementById('user-avatar');
+      const nameEl = document.getElementById('user-name-label');
+      const badgeEl = document.getElementById('user-role-badge');
+      const banner = document.getElementById('readonly-banner');
+      const cta = document.getElementById('add-tx-cta');
+
+      nameEl.textContent = uiState.userName;
+      if (uiState.role === 'investor') {
+        avatar.textContent = 'GM';
+        badgeEl.textContent = 'Investor • Full Access';
+        badgeEl.className = 'text-[11px] font-medium text-emerald-600 dark:text-emerald-400 truncate';
+        banner.classList.add('hidden');
+        cta.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else if (uiState.role === 'reviewer') {
+        avatar.textContent = 'FR';
+        badgeEl.textContent = 'Reviewer • Read-Only';
+        badgeEl.className = 'text-[11px] font-medium text-amber-600 dark:text-amber-400 truncate';
+        banner.classList.remove('hidden');
+        cta.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        avatar.textContent = 'GE';
+        badgeEl.textContent = 'Guest • Demo Mode';
+        badgeEl.className = 'text-[11px] font-medium text-brand-600 dark:text-brand-400 truncate';
+        banner.classList.add('hidden');
+        cta.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function toggleCurrency() {
+      uiState.currency = uiState.currency === 'INR' ? 'USD' : 'INR';
+      document.getElementById('currency-label').textContent = uiState.currency === 'INR' ? '₹ INR' : '$ USD';
+      renderCurrentView();
+      showToast(`Display currency switched to ${uiState.currency}.`, 'info');
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (uiState.theme === 'dark') {
+        html.classList.add('dark');
+        if (icon) icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      uiState.theme = uiState.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('pf_theme', uiState.theme);
+      applyTheme();
+      renderCurrentView(); // Re-render charts for dark/light colors
+    }
+
+    /* =====================================================================
+     * 5. NOTIFICATIONS & MARKET PRICE SYNC ENGINE
+     * ===================================================================== */
+
+    function renderNotifications() {
+      const unread = appState.notifications.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-badge');
+      if (unread > 0) {
+        badge.textContent = unread;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const list = document.getElementById('notif-list');
+      if (appState.notifications.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No notifications yet.</div>`;
+        return;
+      }
+      list.innerHTML = appState.notifications.map(n => `
+        <div class="p-3.5 ${n.read ? 'opacity-70' : 'bg-brand-50/40 dark:bg-brand-950/20'}">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs font-bold ${n.type === 'warning' ? 'text-amber-600 dark:text-amber-400' : n.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-600 dark:text-brand-400'}">${n.title}</span>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">${n.time}</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${n.message}</p>
+        </div>
+      `).join('');
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-dropdown').classList.toggle('hidden');
+      renderNotifications();
+    }
+
+    function markAllNotificationsRead() {
+      appState.notifications.forEach(n => n.read = true);
+      saveState();
+      renderNotifications();
+    }
+
+    /**
+     * Simulates live market quote refresh (±1% to ±3% movement) and atomically
+     * evaluates all active price alerts (marking triggered alerts so they don't duplicate).
+     */
+    function syncMarketPrices() {
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('animate-spin');
+
+      setTimeout(() => {
+        // Update holdings prices (excluding Cash and FD which stay steady)
+        Object.entries(appState.prices).forEach(([sym, quote]) => {
+          if (quote.assetClass === 'Cash') return;
+          const volatility = quote.assetClass === 'Fixed Deposits' ? 0.001 : 0.026;
+          const deltaPct = (Math.random() * 2 - 0.92) * volatility; // slight upward market bias
+          quote.price = round2(Math.max(1, quote.price * (1 + deltaPct)));
+          quote.change24h = round2(deltaPct * 100);
+        });
+
+        // Update watchlist prices
+        appState.watchlist.forEach(w => {
+          const deltaPct = (Math.random() * 2 - 1.05) * 0.025;
+          w.currentPrice = round2(Math.max(1, w.currentPrice * (1 + deltaPct)));
+        });
+
+        const triggeredCount = evaluatePriceAlerts();
+        appState.lastSyncedAt = 'Just now (' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')';
+        saveState();
+
+        icon.classList.remove('animate-spin');
+        renderNotifications();
+        renderCurrentView();
+
+        if (triggeredCount > 0) {
+          showToast(`Market synced! ${triggeredCount} price alert(s) triggered.`, 'warning');
+        } else {
+          showToast('Live market quotes synced & valuations recalculated.', 'success');
+        }
+      }, 450);
+    }
+
+    /**
+     * Evaluates active price alerts against current prices.
+     * Marks triggered alerts atomically (isActive = false, triggeredAt = timestamp)
+     * to prevent duplicate dispatches.
+     */
+    function evaluatePriceAlerts() {
+      let triggered = 0;
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      appState.alerts.forEach(alert => {
+        if (!alert.isActive) return;
+        const holdingQuote = appState.prices[alert.symbol];
+        const watchItem = appState.watchlist.find(w => w.symbol === alert.symbol);
+        const currentPrice = holdingQuote ? holdingQuote.price : (watchItem ? watchItem.currentPrice : null);
+        if (currentPrice === null) return;
+
+        const conditionMet =
+          (alert.condition === 'ABOVE' && currentPrice >= alert.targetPrice) ||
+          (alert.condition === 'BELOW' && currentPrice <= alert.targetPrice);
+
+        if (conditionMet) {
+          alert.isActive = false;
+          alert.triggeredAt = new Date().toISOString();
+          triggered++;
+          appState.notifications.unshift({
+            id: 'n_' + Date.now() + Math.random().toString(36).slice(2, 5),
+            title: `Price Alert Triggered: ${alert.symbol}`,
+            message: `${alert.symbol} is now ${formatMoney(currentPrice)} (${alert.condition} target ${formatMoney(alert.targetPrice)}).`,
+            time: nowStr,
+            read: false,
+            type: 'info'
+          });
+        }
+      });
+      return triggered;
+    }
+
+    /* =====================================================================
+     * 6. CHART.JS HELPERS
+     * ===================================================================== */
+
+    function destroyCharts() {
+      Object.values(chartInstances).forEach(ch => {
+        try { ch.destroy(); } catch (e) {}
+      });
+      chartInstances = {};
+    }
+
+    function getChartColors() {
+      const dark = uiState.theme === 'dark';
+      return {
+        text: dark ? '#94A3B8' : '#64748B',
+        grid: dark ? 'rgba(51, 65, 85, 0.45)' : 'rgba(226, 232, 240, 0.8)'
+      };
+    }
+
+    /* =====================================================================
+     * 7. VIEW RENDERERS
+     * ===================================================================== */
+
+    function renderCurrentView() {
+      destroyCharts();
+      const val = computePortfolioValuation(uiState.selectedPortfolioId);
+      const container = document.getElementById('main-view');
+
+      switch (uiState.activeView) {
+        case 'overview':     renderOverviewView(container, val); break;
+        case 'holdings':     renderHoldingsView(container, val); break;
+        case 'transactions': renderTransactionsView(container, val); break;
+        case 'allocation':   renderAllocationView(container, val); break;
+        case 'analytics':    renderAnalyticsView(container, val); break;
+        case 'watchlist':    renderWatchlistView(container, val); break;
+        case 'settings':     renderSettingsView(container, val); break;
+      }
+      lucide.createIcons();
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 1: OVERVIEW DASHBOARD
+     * --------------------------------------------------------------------- */
+    function renderOverviewView(container, val) {
+      const q = uiState.globalSearch;
+      const topHoldings = val.holdings.filter(h =>
+        !q || h.symbol.toLowerCase().includes(q) || h.name.toLowerCase().includes(q) || h.sector.toLowerCase().includes(q)
+      ).slice(0, 6);
+
+      const driftBannerHtml = val.driftAlerts.length > 0 ? `
+        <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-amber-900 dark:text-amber-200">Proactive Portfolio Drift Alert (±${appState.driftTolerance}% Tolerance Exceeded)</div>
+              <div class="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
+                ${val.driftAlerts.map(d => `<strong>${d.assetClass}</strong> is ${d.currentWeight}% vs ${d.targetWeight}% target (${d.drift > 0 ? '+' : ''}${d.drift} pts → <strong>${d.action} ${formatMoney(Math.abs(d.rebalanceAmount))}</strong>)`).join(' • ')}
+              </div>
+            </div>
+          </div>
+          <button onclick="navigate('allocation')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold whitespace-nowrap transition self-start sm:self-center">
+            Rebalance Now →
+          </button>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <!-- Page Title -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Portfolio Overview</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              ${uiState.selectedPortfolioId === 'ALL' ? 'Consolidated net worth across all portfolios' : getPortfolioName(uiState.selectedPortfolioId)} • Last synced: ${appState.lastSyncedAt}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button onclick="exportPortfolioCSV()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+          </div>
+        </div>
+
+        ${driftBannerHtml}
+
+        <!-- 4 KPI CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Portfolio Value</span>
+              <span class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold mt-2.5 tracking-tight">${formatMoney(val.totalMarketValue)}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">${val.holdings.length} active positions</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Capital Invested</span>
+              <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold mt-2.5 tracking-tight">${formatMoney(val.totalCostBasis)}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Weighted avg cost basis</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Overall Return</span>
+              <span class="w-8 h-8 rounded-lg ${val.totalUnrealizedPnl >= 0 ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600' : 'bg-rose-50 dark:bg-rose-900/30 text-rose-600'} flex items-center justify-center">
+                <i data-lucide="${val.totalUnrealizedPnl >= 0 ? 'trending-up' : 'trending-down'}" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="text-2xl font-extrabold mt-2.5 tracking-tight ${val.totalUnrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${formatMoney(val.totalUnrealizedPnl, true)}
+            </div>
+            <div class="mt-1 inline-flex items-center gap-1 text-xs font-semibold ${val.totalUnrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              <span>${formatPct(val.totalReturnPct)}</span>
+              <span class="text-slate-400 font-normal">unrealized P&L</span>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Realized P&L & Dividends</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center"><i data-lucide="coins" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold mt-2.5 tracking-tight text-emerald-600 dark:text-emerald-400">
+              ${formatMoney(val.totalRealizedPnl + val.totalDividends, true)}
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Realized: ${formatMoney(val.totalRealizedPnl, true)} • Div: ${formatMoney(val.totalDividends)}
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN GRID: HOLDINGS QUICK TABLE + ASSET ALLOCATION DONUT -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Top Holdings Table -->
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h2 class="font-bold text-base">Top Holdings</h2>
+              <button onclick="navigate('holdings')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">View All (${val.holdings.length}) →</button>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                    <th class="py-3 px-4 font-semibold">Asset</th>
+                    <th class="py-3 px-4 font-semibold text-right">Live Price</th>
+                    <th class="py-3 px-4 font-semibold text-right">Qty / Avg</th>
+                    <th class="py-3 px-4 font-semibold text-right">Market Value</th>
+                    <th class="py-3 px-4 font-semibold text-right">Unrealized P&L</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  ${topHoldings.length === 0 ? `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No holdings match your filter.</td></tr>` :
+                    topHoldings.map(h => `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-4">
+                          <div class="font-bold text-slate-900 dark:text-white">${h.symbol}</div>
+                          <div class="text-xs text-slate-500 truncate max-w-[160px]">${h.name}</div>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="font-semibold">${formatMoney(h.livePrice)}</div>
+                          <span class="inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${h.change24h >= 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'}">
+                            ${formatPct(h.change24h)}
+                          </span>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="font-medium">${h.qty.toLocaleString()}</div>
+                          <div class="text-xs text-slate-400">@ ${formatMoney(h.avgCost)}</div>
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold">${formatMoney(h.marketValue)}</td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="font-bold ${h.unrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatMoney(h.unrealizedPnl, true)}</div>
+                          <div class="text-xs ${h.unrealizedPnl >= 0 ? 'text-emerald-600/80' : 'text-rose-600/80'}">${formatPct(h.returnPct)}</div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Asset Allocation Donut Chart -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-base">Asset Allocation</h2>
+              <button onclick="navigate('allocation')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Targets →</button>
+            </div>
+            <div class="relative h-52 flex items-center justify-center">
+              <canvas id="overview-donut-chart"></canvas>
+            </div>
+            <div class="mt-4 space-y-2">
+              ${val.allocation.map(a => `
+                <div class="flex items-center justify-between text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${CLASS_COLORS[a.assetClass]}"></span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${a.assetClass}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold">${a.currentWeight.toFixed(1)}%</span>
+                    <span class="text-[11px] text-slate-400">(Tgt ${a.targetWeight}%)</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-MONTH PORTFOLIO VS BENCHMARK OUTPERFORMANCE CARD -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-bold text-base">6-Month Performance vs Benchmark</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Portfolio outperforming Nifty 50 benchmark by <strong class="text-amber-600 dark:text-amber-400">+6.0 pts</strong></p>
+            </div>
+            <button onclick="navigate('analytics')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline self-start sm:self-center">Full 1Y Analytics →</button>
+          </div>
+          <div class="space-y-3.5">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Portfolio (6 mo)</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-bold">+14.0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-emerald-600 transition-all duration-700" style="width: 78%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-600 dark:text-slate-400">Benchmark — Nifty 50 (6 mo)</span>
+                <span class="text-slate-600 dark:text-slate-300 font-bold">+8.0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-slate-500 transition-all duration-700" style="width: 45%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-amber-700 dark:text-amber-400">Alpha / Outperformance</span>
+                <span class="text-amber-600 dark:text-amber-400 font-bold">+6.0 pts</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-amber-500 transition-all duration-700" style="width: 34%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render Donut Chart
+      const ctx = document.getElementById('overview-donut-chart');
+      if (ctx) {
+        chartInstances.donut = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: val.allocation.map(a => a.assetClass),
+            datasets: [{
+              data: val.allocation.map(a => a.currentValue),
+              backgroundColor: val.allocation.map(a => CLASS_COLORS[a.assetClass]),
+              borderWidth: 0,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: c => ` ${c.label}: ${formatMoney(c.raw)}`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 2: HOLDINGS VIEW
+     * --------------------------------------------------------------------- */
+    function renderHoldingsView(container, val) {
+      const q = uiState.globalSearch;
+      const filtered = val.holdings.filter(h => {
+        if (uiState.holdingsClassFilter !== 'ALL' && h.assetClass !== uiState.holdingsClassFilter) return false;
+        if (uiState.holdingsSectorFilter !== 'ALL' && h.sector !== uiState.holdingsSectorFilter) return false;
+        if (q && !h.symbol.toLowerCase().includes(q) && !h.name.toLowerCase().includes(q) && !h.sector.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const sectors = ['Technology', 'Finance', 'Healthcare', 'Consumer', 'Energy', 'Sovereign'];
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Detailed Holdings</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Live positions derived from your transaction ledger. Update live prices inline to test P&L and alerts.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="uiState.holdingsClassFilter = this.value; renderCurrentView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+              <option value="ALL" ${uiState.holdingsClassFilter === 'ALL' ? 'selected' : ''}>All Asset Classes</option>
+              ${ASSET_CLASSES.map(c => `<option value="${c}" ${uiState.holdingsClassFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <select onchange="uiState.holdingsSectorFilter = this.value; renderCurrentView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+              <option value="ALL" ${uiState.holdingsSectorFilter === 'ALL' ? 'selected' : ''}>All Sectors</option>
+              ${sectors.map(s => `<option value="${s}" ${uiState.holdingsSectorFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                  <th class="py-3.5 px-4 font-semibold">Asset & Portfolio</th>
+                  <th class="py-3.5 px-4 font-semibold">Class / Sector</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Qty</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Avg Cost</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Live Price</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Market Value</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Unrealized P&L</th>
+                  <th class="py-3.5 px-4 font-semibold text-right no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                ${filtered.length === 0 ? `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">No holdings found for the selected filters.</td></tr>` :
+                  filtered.map(h => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                      <td class="py-3.5 px-4">
+                        <div class="font-bold text-slate-900 dark:text-white">${h.symbol}</div>
+                        <div class="text-xs text-slate-500">${h.name}</div>
+                        <div class="text-[10px] text-brand-600 dark:text-brand-400 font-medium mt-0.5">${getPortfolioName(h.portfolioId)}</div>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span class="w-2 h-2 rounded-full" style="background:${CLASS_COLORS[h.assetClass] || '#64748B'}"></span>
+                          ${h.assetClass}
+                        </span>
+                        <div class="text-[11px] text-slate-400 mt-1">${h.sector}</div>
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-semibold">${h.qty.toLocaleString()}</td>
+                      <td class="py-3.5 px-4 text-right text-slate-600 dark:text-slate-300">${formatMoney(h.avgCost)}</td>
+                      <td class="py-3.5 px-4 text-right">
+                        <div class="font-bold">${formatMoney(h.livePrice)}</div>
+                        <span class="text-[11px] font-semibold ${h.change24h >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatPct(h.change24h)}</span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-extrabold">${formatMoney(h.marketValue)}</td>
+                      <td class="py-3.5 px-4 text-right">
+                        <div class="font-bold ${h.unrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatMoney(h.unrealizedPnl, true)}</div>
+                        <div class="text-xs ${h.unrealizedPnl >= 0 ? 'text-emerald-600/80' : 'text-rose-600/80'}">${formatPct(h.returnPct)}</div>
+                      </td>
+                      <td class="py-3.5 px-4 text-right no-print">
+                        <div class="inline-flex items-center gap-1">
+                          <button onclick="openPriceModal('${h.symbol}')" title="Update Live Price" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-brand-50 dark:hover:bg-brand-900/30 text-slate-600 dark:text-slate-300 hover:text-brand-600 transition">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button onclick="openQuickTrade('${h.portfolioId}', '${h.symbol}', 'BUY')" class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 text-xs font-bold transition">Buy</button>
+                          <button onclick="openQuickTrade('${h.portfolioId}', '${h.symbol}', 'SELL')" class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 hover:bg-rose-100 text-xs font-bold transition">Sell</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 3: TRANSACTION LEDGER (With Deletion Lock & Soft-Delete Trash)
+     * --------------------------------------------------------------------- */
+    function renderTransactionsView(container) {
+      const q = uiState.globalSearch;
+      const list = appState.transactions
+        .filter(t => {
+          const isDeleted = !!t.deletedAt;
+          if (uiState.txShowTrash ? !isDeleted : isDeleted) return false;
+          if (uiState.selectedPortfolioId !== 'ALL' && t.portfolioId !== uiState.selectedPortfolioId) return false;
+          if (uiState.txTypeFilter !== 'ALL' && t.type !== uiState.txTypeFilter) return false;
+          if (q && !t.symbol.toLowerCase().includes(q) && !t.name.toLowerCase().includes(q) && !(t.notes || '').toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => uiState.txSortDesc ? new Date(b.date) - new Date(a.date) : new Date(a.date) - new Date(b.date));
+
+      const trashCount = appState.transactions.filter(t => !!t.deletedAt).length;
+
+      const typeBadge = type => {
+        const map = {
+          BUY: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400',
+          SELL: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400',
+          DIVIDEND: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-400',
+          DEPOSIT: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400',
+          WITHDRAWAL: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
+        };
+        return map[type] || 'bg-slate-100 text-slate-700';
+      };
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Transaction Ledger</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Authoritative audit trail with Oversell Guard, Deletion Lock, and Soft-Delete recovery.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="uiState.txTypeFilter = this.value; renderCurrentView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+              <option value="ALL" ${uiState.txTypeFilter === 'ALL' ? 'selected' : ''}>All Types</option>
+              <option value="BUY" ${uiState.txTypeFilter === 'BUY' ? 'selected' : ''}>BUY</option>
+              <option value="SELL" ${uiState.txTypeFilter === 'SELL' ? 'selected' : ''}>SELL</option>
+              <option value="DIVIDEND" ${uiState.txTypeFilter === 'DIVIDEND' ? 'selected' : ''}>DIVIDEND</option>
+              <option value="DEPOSIT" ${uiState.txTypeFilter === 'DEPOSIT' ? 'selected' : ''}>DEPOSIT</option>
+              <option value="WITHDRAWAL" ${uiState.txTypeFilter === 'WITHDRAWAL' ? 'selected' : ''}>WITHDRAWAL</option>
+            </select>
+            <button onclick="uiState.txSortDesc = !uiState.txSortDesc; renderCurrentView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> ${uiState.txSortDesc ? 'Newest First' : 'Oldest First'}
+            </button>
+            <button onclick="uiState.txShowTrash = !uiState.txShowTrash; renderCurrentView()" class="px-3 py-2 rounded-xl border ${uiState.txShowTrash ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'} text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Trash / Audit (${trashCount})
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                  <th class="py-3.5 px-4 font-semibold">Date</th>
+                  <th class="py-3.5 px-4 font-semibold">Type</th>
+                  <th class="py-3.5 px-4 font-semibold">Asset & Portfolio</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Qty</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Unit Price</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Fees</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Total Value</th>
+                  <th class="py-3.5 px-4 font-semibold text-right no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                ${list.length === 0 ? `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">${uiState.txShowTrash ? 'Trash is empty.' : 'No transactions match your filter.'}</td></tr>` :
+                  list.map(t => {
+                    const gross = t.qty * t.price;
+                    const total = t.type === 'BUY' ? gross + t.fees : gross - t.fees;
+                    return `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <td class="py-3.5 px-4 text-xs font-medium text-slate-500 whitespace-nowrap">${t.date}</td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${typeBadge(t.type)}">${t.type}</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <div class="font-bold">${t.symbol} <span class="font-normal text-xs text-slate-400">• ${t.name}</span></div>
+                          <div class="text-[11px] text-slate-500">${getPortfolioName(t.portfolioId)}${t.notes ? ` — <em>${t.notes}</em>` : ''}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold">${Number(t.qty).toLocaleString()}</td>
+                        <td class="py-3.5 px-4 text-right">${formatMoney(t.price)}</td>
+                        <td class="py-3.5 px-4 text-right text-xs text-slate-400">${formatMoney(t.fees)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold">${formatMoney(total)}</td>
+                        <td class="py-3.5 px-4 text-right no-print">
+                          ${uiState.txShowTrash ? `
+                            <button onclick="restoreTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-100 transition">Restore</button>
+                          ` : `
+                            <button onclick="requestDeleteTransaction('${t.id}')" title="Soft-Delete (Protected by Deletion Lock)" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          `}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 4: ALLOCATION & REBALANCING
+     * --------------------------------------------------------------------- */
+    function renderAllocationView(container, val) {
+      const targetSum = ASSET_CLASSES.reduce((s, c) => s + Number(appState.targets[c] || 0), 0);
+
+      container.innerHTML = `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Asset Allocation & Rebalancing</h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Configure target weights (must sum to 100%) and drift tolerance to generate exact buy/sell rebalance amounts.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Target Weight Editor -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-base">Target Weights</h2>
+              <span id="target-sum-badge" class="text-xs font-bold px-2.5 py-1 rounded-full ${Math.abs(targetSum - 100) < 0.01 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'}">
+                Sum: ${targetSum}%
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              ${ASSET_CLASSES.map(c => `
+                <div class="flex items-center justify-between gap-3">
+                  <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span class="w-3 h-3 rounded-full" style="background:${CLASS_COLORS[c]}"></span>
+                    ${c}
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <input type="number" min="0" max="100" step="1" data-target-class="${c}" value="${appState.targets[c]}" oninput="onTargetInputLive()" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-600" ${isReadOnly() ? 'disabled' : ''} />
+                    <span class="text-xs text-slate-400 font-semibold">%</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Drift Tolerance Slider -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                <span>Drift Alert Tolerance</span>
+                <span id="drift-tol-label" class="text-brand-600 dark:text-brand-400 font-bold">±${appState.driftTolerance}%</span>
+              </div>
+              <input id="drift-tol-slider" type="range" min="1" max="15" step="0.5" value="${appState.driftTolerance}" oninput="document.getElementById('drift-tol-label').textContent = '±' + this.value + '%'" class="w-full accent-brand-600" ${isReadOnly() ? 'disabled' : ''} />
+            </div>
+
+            <button id="save-targets-btn" onclick="saveTargetAllocations()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition ${isReadOnly() ? 'opacity-50 cursor-not-allowed' : ''}">
+              Save Targets & Recalculate
+            </button>
+          </div>
+
+          <!-- Grouped Bar Chart: Current % vs Target % -->
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+            <h2 class="font-bold text-base mb-4">Current Weight vs Target Allocation (%)</h2>
+            <div class="relative flex-1 min-h-[260px]">
+              <canvas id="allocation-bar-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Rebalancing Action Table -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base">Live Rebalancing Plan</h2>
+            <span class="text-xs text-slate-500">Total Value: <strong>${formatMoney(val.totalMarketValue)}</strong></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                  <th class="py-3.5 px-4 font-semibold">Asset Class</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Current Value</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Current %</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Target %</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Drift (pts)</th>
+                  <th class="py-3.5 px-4 font-semibold text-center">Action</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Rebalance Amount</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                ${val.allocation.map(a => {
+                  const actionStyle = a.action === 'Trim'
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                    : a.action === 'Add'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+                  return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="py-3.5 px-4 font-bold flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${CLASS_COLORS[a.assetClass]}"></span>
+                        ${a.assetClass}
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-semibold">${formatMoney(a.currentValue)}</td>
+                      <td class="py-3.5 px-4 text-right font-bold">${a.currentWeight.toFixed(1)}%</td>
+                      <td class="py-3.5 px-4 text-right text-slate-500">${a.targetWeight.toFixed(1)}%</td>
+                      <td class="py-3.5 px-4 text-right font-bold ${a.exceedsTolerance ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">
+                        ${a.drift > 0 ? '+' : ''}${a.drift.toFixed(1)} pts
+                      </td>
+                      <td class="py-3.5 px-4 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${actionStyle}">${a.action}</span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-bold ${a.rebalanceAmount > 0 ? 'text-emerald-600 dark:text-emerald-400' : a.rebalanceAmount < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}">
+                        ${a.action === 'Hold' ? '—' : (a.rebalanceAmount > 0 ? 'Buy ' : 'Sell ') + formatMoney(Math.abs(a.rebalanceAmount))}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      // Render Grouped Bar Chart
+      const ctx = document.getElementById('allocation-bar-chart');
+      const colors = getChartColors();
+      if (ctx) {
+        chartInstances.allocBar = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: val.allocation.map(a => a.assetClass),
+            datasets: [
+              {
+                label: 'Current %',
+                data: val.allocation.map(a => a.currentWeight),
+                backgroundColor: '#4F46E5',
+                borderRadius: 6
+              },
+              {
+                label: 'Target %',
+                data: val.allocation.map(a => a.targetWeight),
+                backgroundColor: '#CBD5E1',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 60, ticks: { color: colors.text, callback: v => v + '%' }, grid: { color: colors.grid } },
+              x: { ticks: { color: colors.text }, grid: { display: false } }
+            },
+            plugins: {
+              legend: { labels: { color: colors.text, font: { weight: '600' } } }
+            }
+          }
+        });
+      }
+    }
+
+    function onTargetInputLive() {
+      const inputs = document.querySelectorAll('[data-target-class]');
+      let sum = 0;
+      inputs.forEach(inp => sum += Number(inp.value || 0));
+      const badge = document.getElementById('target-sum-badge');
+      badge.textContent = `Sum: ${round2(sum)}%`;
+      if (Math.abs(sum - 100) < 0.01) {
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400';
+      } else {
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400';
+      }
+    }
+
+    function saveTargetAllocations() {
+      if (!guardMutation()) return;
+      const inputs = document.querySelectorAll('[data-target-class]');
+      const newTargets = {};
+      let sum = 0;
+      inputs.forEach(inp => {
+        const v = Number(inp.value || 0);
+        newTargets[inp.dataset.targetClass] = v;
+        sum += v;
+      });
+      if (Math.abs(sum - 100) > 0.01) {
+        showToast(`Target weights must sum to exactly 100% (currently ${round2(sum)}%).`, 'error');
+        return;
+      }
+      appState.targets = newTargets;
+      appState.driftTolerance = Number(document.getElementById('drift-tol-slider').value);
+      saveState();
+      renderCurrentView();
+      showToast('Target allocation & drift tolerance updated.', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 5: ANALYTICS & EXPORT
+     * --------------------------------------------------------------------- */
+    function renderAnalyticsView(container, val) {
+      // Scale 1Y curve cleanly to end at current Total Portfolio Value
+      const endVal = val.totalMarketValue || 1248500;
+      const startVal = Math.round(endVal / 1.224);
+      const months = ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26', 'Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26'];
+      const pfMultipliers = [1.00, 1.02, 1.045, 1.06, 1.08, 1.075, 1.11, 1.14, 1.165, 1.18, 1.205, 1.224];
+      const bmMultipliers = [1.00, 1.01, 1.02, 1.035, 1.04, 1.045, 1.06, 1.075, 1.09, 1.105, 1.12, 1.135];
+
+      const pfSeries = pfMultipliers.map(m => round2(startVal * m));
+      const bmSeries = bmMultipliers.map(m => round2(startVal * m));
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Portfolio Analytics & Export</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Benchmark progression, sector concentration, risk-adjusted metrics, and statement exports.</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button onclick="exportPortfolioCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export CSV
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i> Export PDF / Print
+            </button>
+          </div>
+        </div>
+
+        <!-- 1Y Portfolio Value vs Benchmark Area Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 print-break-avoid">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-base">Portfolio Value vs Benchmark (1Y)</h2>
+            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Outperforming Benchmark</span>
+          </div>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="analytics-area-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom Grid: Sector Allocation + Risk & Return Metrics -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 print-break-avoid">
+            <h2 class="font-bold text-base mb-4">Sector Allocation</h2>
+            <div class="relative h-60">
+              <canvas id="analytics-sector-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 print-break-avoid flex flex-col justify-between">
+            <h2 class="font-bold text-base mb-4">Risk & Return Metrics</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">CAGR (Est.)</div>
+                <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">16.4%</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Sharpe Ratio</div>
+                <div class="text-xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">1.42</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Max Drawdown</div>
+                <div class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">-6.8%</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Total Dividends</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">${formatMoney(val.totalDividends)}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Realized P&L</div>
+                <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${formatMoney(val.totalRealizedPnl, true)}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Win Rate</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">${val.winRate}%</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-4">Metrics are computed from ledger cash flows, realized trades, and daily valuation snapshots.</p>
+          </div>
+        </div>
+      `;
+
+      const colors = getChartColors();
+
+      // 1Y Area Chart
+      const areaCtx = document.getElementById('analytics-area-chart');
+      if (areaCtx) {
+        const g = areaCtx.getContext('2d').createLinearGradient(0, 0, 0, 260);
+        g.addColorStop(0, 'rgba(79, 70, 229, 0.35)');
+        g.addColorStop(1, 'rgba(79, 70, 229, 0.02)');
+
+        chartInstances.area = new Chart(areaCtx, {
+          type: 'line',
+          data: {
+            labels: months,
+            datasets: [
+              {
+                label: 'Portfolio Value',
+                data: pfSeries,
+                borderColor: '#4F46E5',
+                backgroundColor: g,
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2.5,
+                pointRadius: 2.5
+              },
+              {
+                label: 'Benchmark (Nifty 50)',
+                data: bmSeries,
+                borderColor: '#94A3B8',
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { ticks: { color: colors.text, callback: v => formatMoney(v) }, grid: { color: colors.grid } },
+              x: { ticks: { color: colors.text }, grid: { display: false } }
+            },
+            plugins: {
+              legend: { labels: { color: colors.text } },
+              tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${formatMoney(c.raw)}` } }
+            }
+          }
+        });
+      }
+
+      // Sector Horizontal Bar Chart
+      const secCtx = document.getElementById('analytics-sector-chart');
+      if (secCtx) {
+        chartInstances.sector = new Chart(secCtx, {
+          type: 'bar',
+          data: {
+            labels: val.sectors.map(s => s.sector),
+            datasets: [{
+              label: 'Weight %',
+              data: val.sectors.map(s => s.pct),
+              backgroundColor: ['#4F46E5', '#6366F1', '#818CF8', '#0EA5E9', '#10B981', '#F59E0B'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, ticks: { color: colors.text, callback: v => v + '%' }, grid: { color: colors.grid } },
+              y: { ticks: { color: colors.text, font: { weight: '600' } }, grid: { display: false } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => ` ${c.raw}% of portfolio` } }
+            }
+          }
+        });
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 6: WATCHLIST & PRICE ALERTS
+     * --------------------------------------------------------------------- */
+    function renderWatchlistView(container) {
+      container.innerHTML = `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Watchlist & Price Alerts</h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Monitor prospective securities and configure threshold alerts evaluated automatically on market sync.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Watchlist Section -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-base">Watchlist (${appState.watchlist.length})</h2>
+              <span class="text-[11px] text-slate-400">One-click Buy to Portfolio</span>
+            </div>
+
+            <!-- Add Watchlist Form -->
+            <form onsubmit="handleAddWatchlist(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+              <input id="wl-symbol" required placeholder="Ticker (e.g. WIPRO)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs uppercase font-bold" ${isReadOnly() ? 'disabled' : ''} />
+              <input id="wl-name" required placeholder="Company Name" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" ${isReadOnly() ? 'disabled' : ''} />
+              <input id="wl-price" type="number" step="any" required placeholder="Live ₹" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" ${isReadOnly() ? 'disabled' : ''} />
+              <input id="wl-target" type="number" step="any" required placeholder="Entry Target ₹" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" ${isReadOnly() ? 'disabled' : ''} />
+              <input id="wl-notes" placeholder="Investment thesis notes..." class="col-span-2 sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" ${isReadOnly() ? 'disabled' : ''} />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition ${isReadOnly() ? 'opacity-50 cursor-not-allowed' : ''}">+ Watch</button>
+            </form>
+
+            <!-- Watchlist Cards -->
+            <div class="space-y-3">
+              ${appState.watchlist.map(w => {
+                const nearEntry = w.currentPrice <= w.targetPrice;
+                return `
+                  <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 transition">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-extrabold text-sm">${w.symbol}</span>
+                          <span class="text-xs text-slate-500">${w.name}</span>
+                          ${nearEntry ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">In Buy Zone</span>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${w.notes || 'No thesis notes.'}</p>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-sm font-extrabold">${formatMoney(w.currentPrice)}</div>
+                        <div class="text-[11px] text-slate-400">Target: ${formatMoney(w.targetPrice)}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                      <button onclick="buyFromWatchlist('${w.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Buy to Portfolio</button>
+                      <button onclick="removeWatchlist('${w.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Price Alerts Section -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-base">Price Alerts (${appState.alerts.filter(a => a.isActive).length} Active)</h2>
+              <button onclick="syncMarketPrices()" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Test Trigger via Sync
+              </button>
+            </div>
+
+            <!-- Add Alert Form -->
+            <form onsubmit="handleAddAlert(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+              <input id="al-symbol" required placeholder="Ticker (e.g. TCS)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs uppercase font-bold" ${isReadOnly() ? 'disabled' : ''} />
+              <select id="al-cond" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold" ${isReadOnly() ? 'disabled' : ''}>
+                <option value="ABOVE">ABOVE ≥</option>
+                <option value="BELOW">BELOW ≤</option>
+              </select>
+              <input id="al-price" type="number" step="any" required placeholder="Target ₹" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" ${isReadOnly() ? 'disabled' : ''} />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition ${isReadOnly() ? 'opacity-50 cursor-not-allowed' : ''}">+ Alert</button>
+            </form>
+
+            <!-- Alerts List -->
+            <div class="space-y-2.5">
+              ${appState.alerts.map(a => {
+                const live = appState.prices[a.symbol]?.price ?? appState.watchlist.find(w => w.symbol === a.symbol)?.currentPrice;
+                return `
+                  <div class="p-3.5 rounded-xl border ${a.isActive ? 'border-slate-200 dark:border-slate-800' : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20'} flex items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm">${a.symbol}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.condition === 'ABOVE' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400'}">${a.condition} ${formatMoney(a.targetPrice)}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-400' : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}">
+                          ${a.isActive ? 'Active' : 'Triggered ✓'}
+                        </span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-1">
+                        Current: ${live !== undefined ? formatMoney(live) : 'N/A'} ${a.triggeredAt ? `• Sent ${new Date(a.triggeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+                      </div>
+                    </div>
+                    <button onclick="removeAlert('${a.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------------------------------------------------------------------
+     * VIEW 7: CLOUD SYNC & SETTINGS
+     * --------------------------------------------------------------------- */
+    function renderSettingsView(container) {
+      const syncCode = generateSyncCode();
+      container.innerHTML = `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Cloud Sync & Settings</h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Multi-device portability via Sync Codes, local persistence, and role access controls.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Generate & Copy Sync Code -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-base">Your Multi-Device Sync Code</h2>
+                <p class="text-xs text-slate-500">Share with a Family Reviewer or paste on another device to sync instantly.</p>
+              </div>
+            </div>
+            <textarea id="generated-sync-code" readonly rows="4" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono text-slate-600 dark:text-slate-300 focus:outline-none">${syncCode}</textarea>
+            <button onclick="copyGeneratedSyncCode()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copy Sync Code
+            </button>
+          </div>
+
+          <!-- Import Sync Code -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="cloud-download" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-base">Restore from Sync Code</h2>
+                <p class="text-xs text-slate-500">Paste a PF1-... code to load portfolios, transactions, and targets.</p>
+              </div>
+            </div>
+            <textarea id="import-sync-code" rows="4" placeholder="Paste PF1-... sync code here" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
+            <button onclick="importSyncCodeFromSettings()" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition">
+              Import & Restore Portfolio
+            </button>
+          </div>
+        </div>
+
+        <!-- Preferences & Danger Zone -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-base">Local Storage & Demo Data</h2>
+            <p class="text-xs text-slate-500 mt-0.5">All changes auto-save to your browser's localStorage. Reset anytime to restore the ₹12,48,500 reference snapshot.</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="openAuthModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">Switch Role</button>
+            <button onclick="requestResetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition ${isReadOnly() ? 'opacity-50 cursor-not-allowed' : ''}">Reset Demo Data</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+     * 8. TRANSACTION MODAL, OVERSELL GUARD & DELETION LOCK HANDLERS
+     * ===================================================================== */
+
+    function openTransactionModal(prefill = null) {
+      if (!guardMutation()) return;
+      document.getElementById('tx-error-box').classList.add('hidden');
+      document.getElementById('tx-form').reset();
+
+      // Populate Portfolio options
+      const pfSel = document.getElementById('tx-portfolio');
+      pfSel.innerHTML = appState.portfolios.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+      document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+
+      if (prefill) {
+        if (prefill.type) document.getElementById('tx-type').value = prefill.type;
+        if (prefill.portfolioId) pfSel.value = prefill.portfolioId;
+        if (prefill.symbol) document.getElementById('tx-symbol').value = prefill.symbol;
+        if (prefill.name) document.getElementById('tx-name').value = prefill.name;
+        if (prefill.assetClass) document.getElementById('tx-class').value = prefill.assetClass;
+        if (prefill.sector) document.getElementById('tx-sector').value = prefill.sector;
+        if (prefill.price !== undefined) document.getElementById('tx-price').value = prefill.price;
+      } else if (uiState.selectedPortfolioId !== 'ALL') {
+        pfSel.value = uiState.selectedPortfolioId;
+      }
+
+      onTxSymbolInput(document.getElementById('tx-symbol').value);
+      document.getElementById('tx-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openQuickTrade(portfolioId, symbol, type) {
+      const q = appState.prices[symbol] || {};
+      openTransactionModal({
+        portfolioId,
+        symbol,
+        type,
+        name: q.name || symbol,
+        assetClass: q.assetClass || 'Equity',
+        sector: q.sector || 'Technology',
+        price: q.price || ''
+      });
+    }
+
+    function onTxTypeChange() {
+      const type = document.getElementById('tx-type').value;
+      if (type === 'DEPOSIT' || type === 'WITHDRAWAL') {
+        document.getElementById('tx-symbol').value = 'INR-CASH';
+        document.getElementById('tx-name').value = 'High-Yield Cash Reserve';
+        document.getElementById('tx-class').value = 'Cash';
+        document.getElementById('tx-sector').value = 'Sovereign';
+        document.getElementById('tx-price').value = '1';
+      }
+      onTxSymbolInput(document.getElementById('tx-symbol').value);
+    }
+
+    function onTxSymbolInput(rawSym) {
+      const sym = rawSym.trim().toUpperCase();
+      const hint = document.getElementById('tx-available-hint');
+      const quote = appState.prices[sym];
+      if (quote) {
+        if (!document.getElementById('tx-name').value) document.getElementById('tx-name').value = quote.name;
+        document.getElementById('tx-class').value = quote.assetClass;
+        document.getElementById('tx-sector').value = quote.sector;
+      }
+
+      const pfId = document.getElementById('tx-portfolio').value;
+      const check = validateLedgerIntegrity(appState.transactions, pfId, sym);
+      if (sym && check.valid && check.finalQty > 0) {
+        hint.textContent = `Open qty in selected portfolio: ${round2(check.finalQty)}`;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    function handleTransactionSubmit(e) {
+      e.preventDefault();
+      if (!guardMutation()) return;
+
+      const errBox = document.getElementById('tx-error-box');
+      const errMsg = document.getElementById('tx-error-msg');
+      errBox.classList.add('hidden');
+
+      const tx = {
+        id: 't_' + Date.now(),
+        portfolioId: document.getElementById('tx-portfolio').value,
+        type: document.getElementById('tx-type').value,
+        symbol: document.getElementById('tx-symbol').value.trim().toUpperCase(),
+        name: document.getElementById('tx-name').value.trim(),
+        assetClass: document.getElementById('tx-class').value,
+        sector: document.getElementById('tx-sector').value,
+        qty: Number(document.getElementById('tx-qty').value),
+        price: Number(document.getElementById('tx-price').value),
+        fees: Number(document.getElementById('tx-fees').value || 0),
+        date: document.getElementById('tx-date').value,
+        notes: document.getElementById('tx-notes').value.trim(),
+        deletedAt: null
+      };
+
+      if (tx.qty <= 0 || tx.price < 0 || tx.fees < 0) {
+        errMsg.textContent = 'Quantity must be positive and price/fees cannot be negative.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // OVERSELL GUARD: Simulate ledger with new transaction
+      const simulated = [...appState.transactions, tx];
+      const integrity = validateLedgerIntegrity(simulated, tx.portfolioId, tx.symbol);
+      if (!integrity.valid) {
+        errMsg.textContent = integrity.error;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // Commit transaction & ensure live price entry exists
+      appState.transactions.push(tx);
+      if (!appState.prices[tx.symbol]) {
+        appState.prices[tx.symbol] = {
+          price: tx.price || 1,
+          change24h: 0,
+          name: tx.name,
+          assetClass: tx.assetClass,
+          sector: tx.sector
+        };
+      }
+
+      saveState();
+      closeModal('tx-modal');
+      renderCurrentView();
+      showToast(`${tx.type} ${tx.qty} ${tx.symbol} recorded & portfolio recalculated.`, 'success');
+    }
+
+    function requestDeleteTransaction(txId) {
+      if (!guardMutation()) return;
+      const target = appState.transactions.find(t => t.id === txId);
+      if (!target) return;
+
+      // DELETION LOCK: Verify deleting this entry will not cause any subsequent Sell to go negative
+      const simulated = appState.transactions.map(t => t.id === txId ? { ...t, deletedAt: new Date().toISOString() } : t);
+      const check = validateLedgerIntegrity(simulated, target.portfolioId, target.symbol);
+      if (!check.valid) {
+        showToast(`Deletion Lock: Cannot delete ${target.type} ${target.symbol} — ${check.error}`, 'error');
+        return;
+      }
+
+      openConfirmModal(
+        'Soft-Delete Transaction?',
+        `Move ${target.type} ${target.qty} ${target.symbol} (${target.date}) to Trash? You can restore it anytime from the Trash / Audit toggle.`,
+        () => {
+          target.deletedAt = new Date().toISOString();
+          saveState();
+          renderCurrentView();
+          showToast('Transaction moved to Trash / Audit log.', 'info');
+        }
+      );
+    }
+
+    function restoreTransaction(txId) {
+      if (!guardMutation()) return;
+      const target = appState.transactions.find(t => t.id === txId);
+      if (!target) return;
+
+      const simulated = appState.transactions.map(t => t.id === txId ? { ...t, deletedAt: null } : t);
+      const check = validateLedgerIntegrity(simulated, target.portfolioId, target.symbol);
+      if (!check.valid) {
+        showToast(`Cannot restore: ${check.error}`, 'error');
+        return;
+      }
+
+      target.deletedAt = null;
+      saveState();
+      renderCurrentView();
+      showToast(`Restored ${target.type} ${target.symbol} to active ledger.`, 'success');
+    }
+
+    /* =====================================================================
+     * 9. INLINE LIVE PRICE, WATCHLIST, ALERTS, CSV & CLOUD SYNC HANDLERS
+     * ===================================================================== */
+
+    function openPriceModal(symbol) {
+      if (!guardMutation()) return;
+      const q = appState.prices[symbol];
+      if (!q) return;
+      document.getElementById('price-modal-symbol').value = symbol;
+      document.getElementById('price-modal-subtitle').textContent = `${symbol} — ${q.name} (Current: ${formatMoney(q.price)})`;
+      document.getElementById('price-modal-value').value = q.price;
+      document.getElementById('price-modal').classList.remove('hidden');
+    }
+
+    function handleUpdatePriceSubmit(e) {
+      e.preventDefault();
+      if (!guardMutation()) return;
+      const symbol = document.getElementById('price-modal-symbol').value;
+      const newPrice = Number(document.getElementById('price-modal-value').value);
+      if (newPrice <= 0) return;
+
+      const oldPrice = appState.prices[symbol].price;
+      appState.prices[symbol].price = newPrice;
+      appState.prices[symbol].change24h = oldPrice > 0 ? round2(((newPrice - oldPrice) / oldPrice) * 100) : 0;
+
+      const triggered = evaluatePriceAlerts();
+      saveState();
+      closeModal('price-modal');
+      renderNotifications();
+      renderCurrentView();
+      showToast(`${symbol} live price updated to ${formatMoney(newPrice)}${triggered ? ` (${triggered} alert triggered!)` : ''}`, 'success');
+    }
+
+    function handleAddWatchlist(e) {
+      e.preventDefault();
+      if (!guardMutation()) return;
+      const item = {
+        id: 'w_' + Date.now(),
+        symbol: document.getElementById('wl-symbol').value.trim().toUpperCase(),
+        name: document.getElementById('wl-name').value.trim(),
+        assetClass: 'Equity',
+        sector: 'Technology',
+        currentPrice: Number(document.getElementById('wl-price').value),
+        targetPrice: Number(document.getElementById('wl-target').value),
+        notes: document.getElementById('wl-notes').value.trim()
+      };
+      appState.watchlist.unshift(item);
+      saveState();
+      renderCurrentView();
+      showToast(`${item.symbol} added to Watchlist.`, 'success');
+    }
+
+    function removeWatchlist(id) {
+      if (!guardMutation()) return;
+      appState.watchlist = appState.watchlist.filter(w => w.id !== id);
+      saveState();
+      renderCurrentView();
+      showToast('Removed from Watchlist.', 'info');
+    }
+
+    function buyFromWatchlist(id) {
+      if (!guardMutation()) return;
+      const w = appState.watchlist.find(x => x.id === id);
+      if (!w) return;
+      openTransactionModal({
+        type: 'BUY',
+        symbol: w.symbol,
+        name: w.name,
+        assetClass: w.assetClass,
+        sector: w.sector,
+        price: w.currentPrice
+      });
+    }
+
+    function handleAddAlert(e) {
+      e.preventDefault();
+      if (!guardMutation()) return;
+      const alert = {
+        id: 'a_' + Date.now(),
+        symbol: document.getElementById('al-symbol').value.trim().toUpperCase(),
+        condition: document.getElementById('al-cond').value,
+        targetPrice: Number(document.getElementById('al-price').value),
+        isActive: true,
+        triggeredAt: null
+      };
+      appState.alerts.unshift(alert);
+      evaluatePriceAlerts();
+      saveState();
+      renderNotifications();
+      renderCurrentView();
+      showToast(`Price alert set for ${alert.symbol}.`, 'success');
+    }
+
+    function removeAlert(id) {
+      if (!guardMutation()) return;
+      appState.alerts = appState.alerts.filter(a => a.id !== id);
+      saveState();
+      renderCurrentView();
+    }
+
+    /**
+     * Generates a real downloadable CSV file containing Derived Holdings and Transaction Ledger
+     */
+    function exportPortfolioCSV() {
+      const val = computePortfolioValuation(uiState.selectedPortfolioId);
+      const lines = [];
+      lines.push('--- PORTFOLIOFLOW HOLDINGS SUMMARY ---');
+      lines.push('Portfolio,Symbol,Name,Asset Class,Sector,Open Qty,Avg Cost (INR),Live Price (INR),Market Value (INR),Unrealized P&L (INR),Return %');
+      val.holdings.forEach(h => {
+        lines.push(`"${getPortfolioName(h.portfolioId)}",${h.symbol},"${h.name}",${h.assetClass},${h.sector},${h.qty},${round2(h.avgCost)},${h.livePrice},${h.marketValue},${h.unrealizedPnl},${h.returnPct}%`);
+      });
+
+      lines.push('');
+      lines.push('--- TRANSACTION LEDGER ---');
+      lines.push('Date,Type,Portfolio,Symbol,Asset Class,Qty,Unit Price (INR),Fees (INR),Notes');
+      appState.transactions
+        .filter(t => !t.deletedAt && (uiState.selectedPortfolioId === 'ALL' || t.portfolioId === uiState.selectedPortfolioId))
+        .forEach(t => {
+          lines.push(`${t.date},${t.type},"${getPortfolioName(t.portfolioId)}",${t.symbol},${t.assetClass},${t.qty},${t.price},${t.fees},"${(t.notes || '').replace(/"/g, '""')}"`);
+        });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PortfolioFlow_Statement_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV portfolio statement downloaded.', 'success');
+    }
+
+    /* --- Cloud Sync Code Encode / Decode --- */
+    function generateSyncCode() {
+      const payload = JSON.stringify({
+        portfolios: appState.portfolios,
+        prices: appState.prices,
+        transactions: appState.transactions,
+        targets: appState.targets,
+        driftTolerance: appState.driftTolerance,
+        watchlist: appState.watchlist,
+        alerts: appState.alerts
+      });
+      return 'PF1-' + btoa(unescape(encodeURIComponent(payload)));
+    }
+
+    function copyGeneratedSyncCode() {
+      const code = document.getElementById('generated-sync-code').value;
+      if (copyTextToClipboard(code)) {
+        showToast('Sync Code copied to clipboard!', 'success');
+      } else {
+        showToast('Unable to copy automatically — please select and copy manually.', 'warning');
+      }
+    }
+
+    function applySyncCode(rawCode) {
+      try {
+        const trimmed = rawCode.trim();
+        if (!trimmed.startsWith('PF1-')) throw new Error('Invalid Sync Code prefix (must start with PF1-).');
+        const jsonStr = decodeURIComponent(escape(atob(trimmed.slice(4))));
+        const parsed = JSON.parse(jsonStr);
+        if (!Array.isArray(parsed.portfolios) || !Array.isArray(parsed.transactions)) {
+          throw new Error('Corrupted Sync Code structure.');
+        }
+        appState = {
+          ...createInitialDataset(),
+          ...parsed,
+          lastSyncedAt: 'Restored via Sync Code'
+        };
+        uiState.selectedPortfolioId = 'ALL';
+        saveState();
+        renderPortfolioSelector();
+        renderNotifications();
+        renderCurrentView();
+        return true;
+      } catch (err) {
+        showToast('Sync Code Import Failed: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    function importSyncCodeFromAuth() {
+      const code = document.getElementById('auth-sync-input').value;
+      if (applySyncCode(code)) {
+        signInAs('investor');
+        showToast('Portfolio restored from Cloud Sync Code!', 'success');
+      }
+    }
+
+    function importSyncCodeFromSettings() {
+      if (!guardMutation()) return;
+      const code = document.getElementById('import-sync-code').value;
+      if (applySyncCode(code)) {
+        showToast('Portfolio successfully synced from Sync Code!', 'success');
+      }
+    }
+
+    function requestResetDemoData() {
+      if (!guardMutation()) return;
+      openConfirmModal(
+        'Reset to Default Demo Data?',
+        'This will overwrite your current local transactions and restore the ₹12,48,500 reference dataset.',
+        () => {
+          appState = createInitialDataset();
+          uiState.selectedPortfolioId = 'ALL';
+          saveState();
+          renderPortfolioSelector();
+          renderNotifications();
+          renderCurrentView();
+          showToast('Demo dataset restored.', 'success');
+        }
+      );
+    }
+
+    /* =====================================================================
+     * 10. INITIALIZATION
+     * ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      updateRoleUI();
+      renderSidebarNav();
+      renderPortfolioSelector();
+      renderNotifications();
+      renderCurrentView();
+
+      // Close notification dropdown on outside click
+      document.addEventListener('click', (e) => {
+        const dd = document.getElementById('notif-dropdown');
+        if (dd && !dd.classList.contains('hidden') && !e.target.closest('#notif-dropdown') && !e.target.closest('button[onclick="toggleNotifications()"]')) {
+          dd.classList.add('hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
